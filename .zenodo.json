@@ -1,0 +1,32 @@
+{
+  "title": "Integral linear matroid parity in deterministic quasi-NC",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-26",
+  "publisher": "Zenodo",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
+    }
+  ],
+  "description": "Given a matrix with labelled pairs of columns, we find a maximum set of pairs whose columns are jointly independent. The deterministic algorithm uses quasipolynomial work and polylogarithmic depth over every field with exact arithmetic and zero tests, including characteristic two. For binary rational entries and explicitly represented finite fields it gives uniform Boolean quasi-NC. For m pairs we construct an input-independent family of m^{O(log^2 m)} weight vectors with O(log^3 m) bits per coordinate. Every nonempty face of the support of paired bases has a unique minimum for some member of this family. To handle cancellation in the Pfaffian expansion, we represent successive minimum faces by refining a tree of tensors. The ranks across the cuts bound the number of states, and the local affine equations have signed incidence matrices. These properties allow the parallel algorithm to enumerate weights without constructing the tree.",
+  "keywords": [
+    "linear matroid parity",
+    "linear matroid matching",
+    "deterministic isolation",
+    "parallel algorithms",
+    "quasi-NC",
+    "Pfaffians",
+    "derandomization"
+  ]
+}

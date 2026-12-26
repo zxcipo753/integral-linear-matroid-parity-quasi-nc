@@ -1,0 +1,1819 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,left=1.12in,right=1.12in,top=1.03in,bottom=1.02in,headheight=15pt,headsep=17pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem,xcolor,fancyhdr,tikz}
+\definecolor{ink}{HTML}{183951}
+\definecolor{accent}{HTML}{08665F}
+\definecolor{warm}{HTML}{9D4723}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+  pdftitle={Integral linear matroid parity in deterministic quasi-NC},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Deterministic isolation and parallel search for independent column pairs},
+  bookmarksnumbered=true]{hyperref}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}Q. Peng and P. Wu}
+\fancyhead[R]{\small\color{ink}Integral linear matroid parity in deterministic quasi-NC}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\emergencystretch}{1.75em}
+\setlength{\parindent}{1.35em}
+\setlength{\parskip}{1.2pt}
+\setlist{leftmargin=*,itemsep=3pt,topsep=4pt,parsep=1pt}
+\setlength{\intextsep}{12pt}
+\raggedbottom
+\clubpenalty=7000
+\widowpenalty=7000
+\displaywidowpenalty=7000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{example}{Example}
+\DeclareMathOperator{\pf}{pf}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\polylog}{polylog}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\tr}{\mathsf T}
+\newcommand{\dd}{d_{\mathrm{new}}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\spn}[1]{\langle #1\rangle}
+\newcommand{\paper}[2]{\href{https://doi.org/#1}{#2}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1.}\enspace\ignorespaces}
+\title{\vspace{-1.6em}\bfseries\color{ink}Integral linear matroid parity in\\[3pt]deterministic quasi-NC}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.}\qquad Peiwei Wu}
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic parallel algorithm for finding a maximum number of
+column pairs whose union is linearly independent. The algorithm uses
+quasipolynomial work and polylogarithmic depth over any field with exact
+arithmetic and zero tests, including fields of characteristic two. For
+binary rationals and explicitly represented finite fields it gives uniform
+Boolean quasi-NC. For $m$ pairs we construct an input-independent family
+of $m^{O(\log^2 m)}$ weight functions with $O(\log^3 m)$ bits per weight.
+Every nonempty face of the paired-basis support has a unique minimizer
+for some member of this family. The main difficulty is that several
+perfect matchings in a Pfaffian expansion can cancel in one coefficient.
+We represent successive minimum faces by refining a tree of Pfaffian
+tensors. A rank bound across each cut and signed incidence equations at
+each node allow us to enumerate the weights without constructing the tree.
+\end{abstract}
+
+\pdfbookmark[1]{Introduction}{intro}
+\section*{Introduction}
+In a graph, choosing edges with disjoint endpoints amounts to selecting
+pairs $(e_u,e_v)$ of coordinate vectors whose union is independent.
+Replace the coordinate vectors by arbitrary columns of a matrix. We now
+have the \emph{linear matroid parity} problem, also called linear matroid
+matching. A dependence can involve many pairs even when every two pairs
+are jointly independent. We ask for a largest set of whole pairs and
+require the algorithm to output their labels.
+
+Write $C=(a_i,b_i)_{i=1}^{m_0}$ for the input over a field $\F$, with
+$n$ rows. Write $C_S$ for the submatrix containing both columns of each
+label in $S$, in input order. The objective is
+\[
+  \nu(C)=\max\{\,|S| : \rank C_S=2|S|\,\}.
+\]
+Labels remain distinct even when some columns coincide.
+
+\begin{theorem}[Integral search]\label{thm:search}
+A deterministic parallel algorithm returns a set attaining $\nu(C)$
+using quasipolynomial work and polylogarithmic depth in $n+m_0+2$,
+counting exact field operations and zero tests over any field.
+For binary-encoded rational entries and explicitly represented finite
+fields, the problem is in uniform Boolean quasi-NC. For input length $L$
+the circuits have size $2^{\polylog L}$ and depth $\polylog L$.
+Both statements include characteristic two where applicable.
+\end{theorem}
+
+The finite field is given by a binary prime and, for an extension, a
+monic irreducible polynomial with entries of the field in the polynomial
+basis. We assume a valid representation. Our uniformity convention is a
+circuit generator using logarithmic space in the size bound. Section~\ref{sec:search}
+also describes how to index the gates directly.
+
+\subsection*{Isolation on a prescribed face}
+Suppose $C$ now has $2b$ rows and $m$ labels. A \emph{paired basis} is
+a set of $b$ labels for which $\det C_S\ne0$. Identify the family of
+such bases with its incidence vectors in $\{0,1\}^m$. By a \emph{face}
+of a finite support we mean the configurations minimizing an additive
+cost, including the full support for zero cost. Integer costs suffice
+since a face is specified by finitely many rational linear equalities and
+strict inequalities. A weight vector \emph{isolates} a nonempty family
+if its minimum on that family is unique.
+
+\begin{theorem}[Isolation]\label{thm:iso}
+For $m\ge2$ there is an explicitly enumerable family
+$\mathcal W_m\subseteq\Z_{\ge0}^m$ of size $m^{O(\log^2 m)}$ with
+$O(\log^3 m)$ bits per coordinate. For every field, every matrix with
+$m$ labelled column pairs and an even number of rows, and every
+nonempty face of its paired bases, some $W\in\mathcal W_m$ isolates that
+face. The family depends only on $m$ and can be generated in uniform
+quasi-NC.
+\end{theorem}
+
+To apply this theorem, pad to an even row count $n'$ and append all
+$\binom{n'}2$ coordinate pairs. Every independent collection extends to
+a paired basis. The face using the fewest new pairs therefore projects
+to maximum-cardinality solutions. We run all $m^{O(\log^2 m)}$ trials in
+parallel with $m=m_0+\binom{n'}2$. In each trial a polynomial determinant
+and its single-label deletions give a candidate. A direct independence
+test allows us to keep a best valid candidate even when other trials
+suffer cancellation.
+
+\subsection*{Earlier algorithms and the integral problem}
+Lov\'asz developed the algebraic and structural theory of linear matroid
+matching~\cite{lovdet,lovlines,lov80}. The weighted problem also admits
+a deterministic polynomial-time algorithm~\cite{ik}. Mulmuley, Vazirani
+and Vazirani~\cite{mvv} used random isolation for parallel matching
+search. Narayanan, Saran and Vazirani~\cite{nsv} already gave RNC
+\emph{search} for linear matroid matching. Their SODA paper
+(\S4.2, Theorems 4.2 and 4.3) includes completion by coordinate
+pairs and recovery from an isolated term. Our contribution
+to that approach is a deterministic family that isolates the support
+after coefficient cancellation.
+
+Fenner, Gurjar and Thierauf~\cite{fgt} obtained deterministic quasi-NC
+for bipartite perfect matching. Svensson and Tarnawski~\cite{st}
+extended deterministic isolation to general graphs using tight odd
+sets and chains. Gurjar and Thierauf~\cite{gt} gave a quasi-NC algorithm
+for linear matroid intersection. More recently, Chatterjee, Ghosh,
+Gurjar, Raj and Thierauf~\cite[Theorems 1.1 and 1.2]{cggrt} placed
+bipartite matching and
+linear matroid intersection in NC, including common-base search for
+polynomially bounded weights in their model. Intersection occurs here
+when every pair has the form $((u_i,0),(0,v_i))$ in a common direct
+sum. Independence then separates into two independent column tests.
+General pairs need not admit such a decomposition.
+
+The closest parallel result for unrestricted pairs is that of Gurjar,
+Oki and Raj~\cite{gor}. They put \emph{fractional} linear matroid
+matching in quasi-NC and left the integral problem open. The distinction
+already appears on two vertex-disjoint triangles. Taking one half of
+each edge gives fractional value three, whereas an integral matching
+uses at most one edge per triangle and has value two. In the alternating
+pencil, noncommutative rank measures twice the fractional optimum
+by Oki and Soma~\cite{os}. The commutative rank in this example is four,
+since each triangle has a nonzero alternating block of order three
+and rank two. Thus the noncommutative rank test alone cannot decide
+whether a paired basis exists.
+
+\subsection*{Why the isolation proof needs a changing tree}
+In a graph, an alternating walk can witness a tie between matchings.
+For a matrix, all matchings representing the same choice of labels
+receive the same cost. Their signed contributions may add to zero.
+No cost on labels can distinguish two contributions to that single
+coefficient. Even after we remove a cancelled minimum, the next face
+can expose new constraints coupling many labels.
+
+We handle these two issues in succession.
+\begin{enumerate}
+\item \textbf{Represent the true minimum.}
+Sections~\ref{sec:star}--\ref{sec:repair} change a Pfaffian presentation
+until the cheapest graph matching has the cost of a nonzero coefficient.
+A singular local pencil permits a simultaneous improvement of the
+matching dual bound. Each cut of the final dual tree has a rank bound
+independent of the size of the auxiliary graph.
+\item \textbf{Keep the old cuts.}
+Section~\ref{sec:tree} shows that a further minimum face admits a tree
+refining the previous one. The connected components of the support
+across a cut are its states. At each node the rational span of local
+state differences is the kernel of a signed incidence matrix.
+\item \textbf{Choose a digit before the next refinement.}
+Sections~\ref{sec:small} and~\ref{sec:chains} use short walks and
+chains to double the number of labels determined by a state. At each
+step a polynomial list on the present tree covers the possible
+obstructions on every later refinement. The circuit tries every
+sequence of digits. It never computes the tree or the lists.
+\end{enumerate}
+Section~\ref{sec:search} proves Theorem~\ref{thm:search} and gives the
+bit complexity. The work bound is quasipolynomial. Deterministic
+polynomial-work NC and the extension to arbitrary binary weights
+remain open here.
+
+\section{Pfaffian presentations and graph prices}\label{sec:star}
+
+A tensor is an array over $\F$ with a finite set of choices at each
+position. Its generating polynomial has one variable per choice and
+uses exactly one variable per position in each monomial. We may extend
+$\F$ to an infinite field in the structural arguments. This preserves
+the support of the array and ranks of constant matrices. No extension
+is needed in the search algorithm.
+
+\subsection{Stars and paired bases}
+An alternating matrix has zero diagonal and satisfies $K^\tr=-K$.
+We retain the diagonal condition in characteristic two. Write
+$u\wedge v=uv^\tr-vu^\tr$ and view bivectors on a space $V$ as maps
+$V^*\to V$. A \emph{star presentation} has a coordinate $s_j$, called
+a star, for each position $j$. The other coordinates are ordinary.
+With a fixed coordinate order of even size, it has the form
+\begin{equation}\label{eq:star}
+ K=A+\sum_{j,a} y_{ja}\,s_j\wedge u_{ja},
+ \qquad T(y)=\pf K .
+\end{equation}
+Here $A$ is alternating on the ordinary space and every $u_{ja}$ is
+ordinary. Coordinate names also denote basis vectors. We allow a
+nonzero scalar factor, which can be recorded separately. A linear map
+on an index acts by linear combinations of the corresponding arguments
+$u_{ja}$. Evaluating an index at a fixed vector turns its star into an
+ordinary coordinate. In particular, a two-position tensor can be
+absorbed into a neighboring index by matrix multiplication.
+
+For $2b$ rows the classical paired-basis identity
+\cite{lovdet,lov80} is
+\begin{equation}\label{eq:paired}
+ f(x)=\pf\Bigl(\sum_i x_i\,a_i\wedge b_i\Bigr)
+     =\sum_{|S|=b}\det(C_S)\,x^S,
+ \qquad x^S=\prod_{i\in S}x_i .
+\end{equation}
+To verify it, take the $b$th exterior power over characteristic zero.
+Repeated factors vanish and each set contributes $b!$ times its ordered
+column determinant. Cancel $b!$ there and specialize the resulting
+identity of integral polynomials. Likewise alternating elimination over
+characteristic zero gives $\det K=(\pf K)^2$ as an integral polynomial
+identity, hence over every field.
+
+We need two explicit choices for every label, including the unused one.
+Take ordinary coordinates for the rows. For each $i$ introduce ordinary
+coordinates $p_i,q_i,d_i$ and a star $s_i$, and add
+\[
+ a_i\wedge p_i+b_i\wedge q_i+d_i\wedge q_i
+       +y_{i1}s_i\wedge d_i+y_{i0}s_i\wedge p_i .
+\]
+If the star takes $d_i$, then $p_i,q_i$ must match to rows. If it takes
+$p_i$, the edge $d_iq_i$ is forced. For a fixed binary choice the
+remaining signed sum is the determinant of the selected columns up to
+sign, by the permutation expansion. This gives exactly the support
+in~\eqref{eq:paired} on binary indices, which is all we need for isolation.
+
+\subsection{When the cheapest matchings cancel}
+Give $y_{ja}$ an integer cost $w_{ja}$, and constant terms cost zero.
+Make a graph on the coordinates of~\eqref{eq:star}, keeping nonzero
+summands as separate edges, including parallel edges. Every perfect
+matching chooses one argument per star. Its cost depends only on
+the resulting tuple. A tuple with matchings can still have zero
+coefficient.
+
+\begin{example}
+Over $\mathbb F_2$ put one star and two ordinary coordinates on each
+side of a cut. Join corresponding ordinary coordinates across the cut
+with unit coefficients. The coefficient on arguments $u,v$ is
+$u_1v_1+u_2v_2$. On the left choose $(1,1),(1,0)$ at costs $0,2$ and
+on the right choose $(1,1),(0,1)$ at costs $0,1$. In this order the
+three arrays are
+\[
+ \underbrace{\begin{pmatrix}0&1\\2&3\end{pmatrix}}_{\text{cost}}
+ \qquad
+ \underbrace{\begin{pmatrix}2&1\\1&0\end{pmatrix}}_{\text{matching count}}
+ \qquad
+ \underbrace{\begin{pmatrix}0&1\\1&0\end{pmatrix}}_{\text{coefficient in }\mathbb F_2}.
+\]
+Both cheapest matchings contribute to the same entry. The minimum
+supported cost is one. Here one can use the two arguments on each side
+as a basis and transform the crossing matrix accordingly. The cheapest
+tuple then has no matching.
+\end{example}
+
+The next lemma handles interacting cancellations. It makes no size
+claim about the new graph. The rank estimate in Lemma~\ref{lem:cut}
+will depend only on the external choices.
+
+\begin{lemma}[Exact graph prices]\label{lem:prices}
+Every nonzero tensor~\eqref{eq:star} with integer choice costs has
+another star presentation, up to a nonzero scalar, with the same
+variables and costs, in which the minimum perfect matching cost equals
+the minimum supported cost. There are rational vertex prices $p_i$ and
+a tree of sites to which the graph vertices are assigned. Each tree
+edge $e$ has length $q_e>0$ and separates odd numbers of vertices. With
+$d$ the tree distance between the assigned sites,
+\begin{equation}\label{eq:dual}
+ c_{ij}\ge p_i+p_j+d(i,j),\qquad
+ \min_M c(M)=\sum_i p_i+\sum_e q_e .
+\end{equation}
+Edges between sites can all be constant edges joining neighboring sites.
+\end{lemma}
+
+\subsection{The matching dual and routing}
+We first establish the price description for the graph minimum alone.
+We give details of the matching polytope argument~\cite{ed} to specify
+the conventions for parallel edges, cuts and prices.
+
+\step{Odd cuts}
+Nonnegative edge vectors of degree one at each vertex and of sum at
+least one across every odd cut are convex combinations of perfect
+matchings. Induct on even order and consider an extreme point. A tight
+odd cut with at least three vertices on each shore permits contraction
+of either shore. The smaller vectors are feasible since odd cuts lift
+to odd cuts. Decompose both by induction and couple the decompositions
+on their unique crossing edge, using its common marginal and retaining
+its identity. Gluing gives the desired decomposition.
+
+In the absence of such a cut, all nontrivial odd cut inequalities are
+strict. The point must be extreme for the degree equations and
+nonnegativity alone, since a small two-sided perturbation would
+preserve the strict inequalities. A degree-one support vertex forces
+an isolated matched edge. In each remaining component the incidence
+columns are independent and the minimum degree is at least two. Hence
+there are exactly as many edges as vertices, and the component is a
+cycle. An even cycle admits an alternating perturbation and an odd one
+violates its own cut inequality. This proves the assertion.
+
+\step{Laminar prices}
+Linear programming duality gives a free price at each vertex and
+nonnegative prices on odd cuts. In the edge inequalities each separating
+cut adds its price. Orient shores away from a fixed vertex. Among dual
+optima minimize $\sum_S q_S |S|(N-|S|)$ for graph order $N$. This
+bounded-below linear objective attains its minimum and rational prices
+suffice. For crossing positive shores $S,T$, transfer the smaller of
+their prices from both to $S\cap T,S\cup T$ if the intersection is odd,
+and to $S\setminus T,T\setminus S$ otherwise. In either case there are
+two odd shores and the combined cut incidence is pointwise no larger.
+The dual value is preserved. Per unit transferred, the secondary
+objective falls by $2|S\setminus T|\,|T\setminus S|$ in the first case
+and by $2|S\cap T|\,|V\setminus(S\cup T)|$ in the second, where $V$
+is the graph vertex set. Both are positive.
+
+Thus the positive shores are laminar. Order them by inclusion under an
+extra root and put each vertex at its smallest containing site, using
+the root when needed. Each positive price becomes an edge length,
+giving~\eqref{eq:dual}. A perfect matching is optimal exactly when
+every matched edge is tight and every tree edge is crossed once.
+
+\step{Routing}
+To route an edge $ij$ of cost $c$ through a site $z$ on its tree path,
+replace it by a three-edge path whose two new ordinary vertices are at
+$z$. The first segment carries the old term and cost, and the other
+two are constant. The inserted prices in path order are
+$p_j+d(z,j)$ and $-p_j-d(z,j)$. The last two segments are tight and
+the first has the original slack. Matching the middle segment
+corresponds to omitting the old edge. Matching both outer segments
+corresponds to using it. Choose signs by alternating elimination on the
+middle segment, preserving the Pfaffian up to fixed sign. Neither cut
+parities nor the dual sum change. For a nonlocal variable edge first
+insert at the star's own site, then subdivide through the intermediate
+sites. All remaining intersite edges are ordinary and constant.
+
+If the minimum layer vanishes, we will raise the graph lower bound
+strictly. The local step is algebraic. Its use at all sites at once
+will complete Lemma~\ref{lem:prices} in Section~\ref{sec:repair}.
+
+
+\clearpage
+\section{Expanding a singular local matrix}\label{sec:local}
+
+The tight terms at a site will include temporary stars representing
+the bundles of constant edges to neighboring sites. We need to
+change the coordinates of a singular pencil while still allowing
+external connections to those coordinates. We first split off odd
+dimensional spaces. They can overlap after projection, so we keep
+independent copies and add one partner for each relation. The odd
+dimensions contribute to the dual gain, while the partners and a
+central subspace consume part of it.
+
+In this section $K$ has the form~\eqref{eq:star}, has even order $N$,
+and is singular over the rational function field in its variables.
+Each coordinate has a rational \emph{old price}. In $A$ the prices
+on the ends of any nonzero entry sum to zero. Each ordinary argument
+of a star is supported in one old price class, which may vary with
+the argument. We allow empty stars and zero arguments.
+
+\begin{lemma}[Local expansion]\label{lem:local}
+There is a space projecting onto the old coordinate space, with the
+stars kept individually, arranged at a center and leaves at unit
+distance from it. Lift the bivectors through this projection and add
+a central ordinary partner for each basis relation of the projection.
+The resulting Pfaffian agrees with the old one up to a nonzero scalar,
+also when the lift is used inside a larger matrix. The old price sum
+is preserved, and lifted terms retain their old price sums.
+
+Each leaf has odd order. There are incremental prices $b_i\in\{0,-1\}$
+on all coordinates, including the partners, such that
+\begin{equation}\label{eq:gain}
+ \sum_i b_i+\#\{\text{leaves}\}\ \ge\ N-\rank K\ \ge\ 2 .
+\end{equation}
+Every nonzero entry of the lifted constant terms and of each lifted
+star term satisfies
+\begin{equation}\label{eq:charge}
+ b_i+b_j+\dd(i,j)\le0 ,
+\end{equation}
+where $\dd$ is distance in the new tree. At each star the lift of
+ordinary arguments is linear on their span and extends to a
+price-preserving linear lift on the ordinary space.
+Inequality~\eqref{eq:charge} is required only on the specified span
+at that star.
+\end{lemma}
+
+\subsection{The generic kernel}
+Write the nonzero variable bivectors as $B_i$, their variables as
+$x_i$ and their planes as $L_i$. Thus $K=A+\sum_i x_i B_i$.
+For $E=\F(x)$, write $V_E$ for scalar extension of the coordinate
+space $V$ and regard $K$ as a map $V_E^*\to V_E$. Set
+\[
+ W=\ker K,\qquad H=\{v\in V:w^\tr v=0\text{ for every }w\in W\},
+ \qquad D=H^\perp,\qquad Q=V/H .
+\]
+Only \emph{constant} vectors enter $H$. Consequently $W\subset D_E$,
+$H_E\subseteq\im K$, and $D$ is the smallest constant subspace of
+$V^*$ whose extension contains $W$. We identify $D$ with $Q^*$.
+This use of a constant subspace is related to the common spans of
+maximum matchings in the structural theory of matroid matching
+\cite{vandevate}. Here we need a decomposition that also carries $A$.
+
+Call $i$ inactive if $L_i\subseteq H$ and active otherwise. Choose
+$w\in W$ with nonzero restriction to each active plane by avoiding
+finitely many proper subspaces. With $\partial_i=\partial/\partial x_i$,
+put
+\[
+ w_i=\partial_i w,\qquad h_i=B_iw=-Kw_i,\qquad
+ g_{ij}=w_i^\tr h_j=-w_i^\tr K w_j .
+\]
+Then $w_i\in D_E$ and $g$ is alternating. For any $z,z'\in W$,
+differentiating $Kz=0$ and multiplying by $(z')^\tr$ gives
+$(z')^\tr B_i z=0$. The restrictions of $W$ to a two-dimensional
+plane $L_i$ therefore span at most a line.
+
+Join active indices $i,j$ when $g_{ij}\ne0$. For a connected component
+$c$ set
+\[
+ X_c=\sum_{i\in c} L_i,\qquad Q_c=(X_c+H)/H,\qquad r_c=\dim Q_c .
+\]
+The spaces $Q_c$ need not be independent. We will show that each
+carries a pencil of corank one and that its kernel line depends only
+on the variables in that component.
+
+\step{Proportionality along a component}
+Suppose $q\in V_E^*$ satisfies $q^\tr h_i=0$ for $i\in c$. On $L_i$
+we then have $q|_{L_i}=\lambda_i w|_{L_i}$. Differentiate
+$q^\tr h_j=0$ with respect to $x_i$. Its two terms are
+$w_j^\tr K\partial_i q$ and $-\lambda_j g_{ij}$. Since
+$w_j^\tr B_iq=-\lambda_i g_{ij}$, we obtain
+\begin{equation}\label{eq:prop}
+ 0=w_j^\tr\partial_i(Kq)+(\lambda_i-\lambda_j)g_{ij},
+ \qquad i,j\in c .
+\end{equation}
+We use this identity twice.
+\begin{itemize}
+\item If $Kq\in H_E$, then $q^\tr h_i=w_i^\tr Kq=0$ and
+$\partial_i(Kq)\in H_E$. The first term of~\eqref{eq:prop} vanishes.
+Connectivity makes all $\lambda_i$ equal, so $q|_{X_c}$ is
+proportional to $w|_{X_c}$. This applies in particular to $q\in W$.
+\item If $q=w_k$ with $k\notin c$, then $q^\tr h_i=0$ by separation
+of components or inactivity. The first term in~\eqref{eq:prop} is
+$-w_j^\tr B_k w_i$. For active $k$, the restrictions of $w_i,w_j$
+to $L_k$ are proportional to that of $w$, since
+$g_{ik}=g_{jk}=0$. For inactive $k$ the restrictions vanish.
+Again $q|_{X_c}$ is proportional to $w|_{X_c}$.
+\end{itemize}
+
+\step{Variable separation in positive characteristic}
+Normalize the line $W|_{X_c}$ at a constant vector with nonzero
+evaluation, obtaining $v_c\in(Q_c^*)_E$. To prove it depends only
+on $x_c=(x_i)_{i\in c}$, vanishing partial derivatives would be
+insufficient in positive characteristic. Fix $k\notin c$. Since
+$g_{kk}=0$, there is a $\lambda$ with $B_kw_k=\lambda B_kw$ for
+active $k$. Take $\lambda=0$ for inactive $k$. Put $b=w_k-\lambda w$.
+Then $Kb=-B_kw$ and $B_kb=0$, whence for a fresh indeterminate $u$,
+\[
+ (K+u B_k)(w+ub)=0 .
+\]
+On $X_c$ the new vector restricts to a nonzero multiple of the old
+one by the second application of~\eqref{eq:prop}. Normalization thus
+gives $v_c(x_k+u)=v_c(x_k)$ with other variables fixed. Since $x_k+u$
+and $x_k$ are independent indeterminates over the remaining variables,
+each coordinate lies in the field omitting $x_k$. Repeat for every
+$k\notin c$. The coordinates of $v_c$ in a constant basis are linearly
+independent over $\F$, since any constant annihilator in $X_c$ lies
+in $H$. This independence persists on adjoining independent
+indeterminates, by clearing denominators.
+
+
+\step{Splitting the constant term}
+Use bars for projection modulo $H$. On $Q_c$ let
+$\bar P_c=\sum_{i\in c}x_i\bar B_i$. There is a unique constant
+alternating bivector $A_c$ on each $Q_c$ satisfying the first identity
+below, and together they satisfy the second under the natural inclusions
+into $Q$.
+\begin{equation}\label{eq:components}
+ (A_c+\bar P_c)v_c=0,\qquad \bar A=\sum_c A_c .
+\end{equation}
+Indeed, replace just $x_c$ by independent variables $y_c$ in $w$,
+obtaining $w'$. Pair $w'$ and $w$ against
+$K(x)-K(x_{\ne c},y_c)$. Both terms vanish. The difference is
+supported on $X_c$. Divide out the two nonzero normalization factors.
+Writing $h(x_c)=-\bar P_c(x_c)v_c(x_c)$ gives
+\[
+ v_c(y_c)^\tr h(x_c)+h(y_c)^\tr v_c(x_c)=0 .
+\]
+Specialize $y_c$ to $r_c$ regular values for which the resulting
+covectors form a basis. Such values exist by independence over the
+infinite field. The linear system determines $h(x_c)=A_cv_c(x_c)$
+for a unique constant matrix $A_c$. The displayed identity gives skew
+symmetry. Also $v_c^\tr h=0$ at each of the basis specializations,
+so the diagonal vanishes in that basis, including in characteristic
+two. This proves alternation. Every $z\in W$ restricts on each $X_c$
+to a multiple of $v_c$, and inactive terms kill $D_E$. Subtracting
+the component equations from $\bar Kz=0$ shows that
+$\bar A-\sum_c A_c$ kills $W$. Being constant, it kills the constant
+span $D=Q^*$, proving~\eqref{eq:components}.
+
+\step{Overlaps and odd dimensions}
+Let $R$ be the kernel of the sum map $\bigoplus_c Q_c\to Q$ and let
+$\ell=\dim R$. For $p$ components the map
+\[
+ R_E\longrightarrow E^p,\qquad (z_c)_c\longmapsto (v_c(z_c))_c
+\]
+has rank $\ell$. In fact $w$ restricts to $(\alpha_c v_c)_c$ with
+all $\alpha_c\ne0$. The sum of the rows weighted by the $\alpha_c$
+vanishes on $R_E$. Removing any one row leaves the common kernel
+unchanged. After removing row $c$ that kernel has a basis over the
+field omitting $x_c$. Restoring row $c$, independence of the
+coordinates of $v_c$ over that field forces the $c$-coordinate of
+every such basis vector to vanish. Applying this argument to each
+row proves injectivity.
+
+The restriction $D_E\to\bigoplus_c (Q_c^*)_E$ has image $R_E^\perp$
+and kernel dimension $\dim Q-\sum_c r_c+\ell$. Within its image,
+tuples of the form $(\beta_c v_c)_c$ have dimension $p-\ell$ by
+the rank just proved. Every $q\in\ker\bar K$ has $Kq\in H_E$ and
+restricts to such a tuple by~\eqref{eq:prop}. Hence
+\[
+ \dim\ker\bar K\le \dim Q-\sum_c r_c+\ell+(p-\ell),\qquad
+ \rank\bar K\ge\sum_c(r_c-1).
+\]
+The reverse rank bound holds term by term in~\eqref{eq:components}.
+Thus every component pencil has rank $r_c-1$. Alternating matrices
+have even rank, so every $r_c$ is odd. Complete the image of the sum
+map to $Q$ by independent one-dimensional summands with zero pencil.
+Use $p$ henceforth for the resulting count, with $\ell$ unchanged.
+This also treats the case of no active indices.
+
+\subsection{Keeping stars and old prices}\label{sec:homogeneous}
+We need a star outside $H$ to occur in only one component. For such
+a star $s$ all its nonzero planes are active. In the kernel calculation
+make an invertible generic constant change among the variables at $s$.
+The pencil family and $H$ are unchanged. By the chain rule the rows
+and columns of $g$ transform by the corresponding congruence, with
+$w$ reparametrized.
+
+If any row for $s$ was nonzero, all its new rows can be made to lie in
+one component. If its internal alternating block is nonzero, a generic
+basis makes every off-diagonal entry of that block nonzero, since
+each prescribed pair can attain a nonzero pairing. If the block is zero
+and an external pairing is nonzero, one external column can pair
+nontrivially with every row at $s$. These conditions can be imposed
+simultaneously on all stars outside $H$. After undoing the variable
+substitution each required pairing is bilinear in the chosen columns
+over $E$. Clearing denominators and taking a nonzero polynomial
+coefficient gives a nonvanishing condition on the constant parameters.
+The product of these conditions with the determinants can be made
+nonzero over the infinite field. We also require each transformed
+argument of a nonempty family of nonzero terms to be nonzero.
+
+If all rows at $s$ vanish, their components are singletons with
+$r_c\le2$, hence $r_c=1$ by oddness. They project to the common line
+spanned by the image of $s$. Merge them. Both $p$ and $\ell$ fall by
+the same amount, the component pencils on that line vanish, and the
+proportionalities in~\eqref{eq:prop} agree on $s$ because $w(s)\ne0$.
+A star with no incident planes contributes a separate complement line.
+
+Return now to the original variables. For each star outside $H$ its
+whole family occurs in one group, so each group sum and each span
+$X_c$ can be expressed in the original arguments. For stars in $H$
+we have kept the original variables throughout. Every active plane
+at such a star contains it in $X_c\cap H$.
+
+Clear the old price denominators. Scale each coordinate by a common
+parameter raised to its old price and allow an independent further
+scaling of each star. These diagonal actions preserve $A$ and rescale
+each original bivector separately. If $g_0 K(x)g_0^\tr=K(x')$, then
+$W(x')=g_0^{-\tr}W(x)$. Thus $H$ is invariant, as are the grouped
+$X_c$. On the quotient the transported kernel line and variable sum
+satisfy~\eqref{eq:components} at $x'$, with constant term
+$g_0 A_cg_0^\tr$. Uniqueness gives $g_0 A_cg_0^\tr=A_c$.
+
+Distinct Laurent characters are linearly independent over an infinite
+field. We can therefore split these subspaces into ordinary old price
+classes and individual star coordinates. Each $A_c$ uses only ordinary
+coordinates of opposite prices. Choose the complement lines
+homogeneously, with lifts $X_c$ meeting $H$ trivially. For each
+component fix a homogeneous linear section of $X_c\to Q_c$ and
+\emph{then} define its lifted constant term by
+\[
+ \textstyle \sigma_c:Q_c\to X_c,\qquad
+ \widetilde A_c=(\bigwedge^2 \sigma_c) A_c .
+\]
+The same sections will define the projection from the leaves.
+
+\subsection{The lift and its gain}\label{sec:lift}
+Put $A_*=A-\sum_c\widetilde A_c$ and set
+\[
+ U=\sum_c(X_c\cap H)+A_*D\subseteq H,\qquad
+ u=\dim(H_E\cap KD_E).
+\]
+The inclusion follows from $\bar A_*=0$. In fact $U_E\subseteq
+H_E\cap KD_E$. To see this, the annihilator of $KD_E$ consists of
+$q$ with $Kq\in H_E$. Such $q$ annihilate $X_c\cap H$ by
+\eqref{eq:prop}, since $w$ kills $H$. Also, paired against $D_E$,
+each active group including its $\widetilde A_c$ gives zero on $q$
+by~\eqref{eq:prop} and~\eqref{eq:components}. Indeed the restriction
+of $q$ factors through $Q_c$ as a multiple of $v_c$. Inactive terms
+vanish on $D_E$. Subtraction from $q^\tr K D_E=0$ shows that $q$
+annihilates $A_*D$. This gives $\dim U\le u$.
+
+Restricting $K$ to $D_E$ loses exactly $\dim H$ in rank because
+$W\subseteq D_E$. Projecting its image to $Q$ loses a further $u$.
+Using $\dim Q=\sum_c r_c-\ell$, we conclude
+\begin{equation}\label{eq:deficit}
+ \rank K=\dim H+u+\sum_c(r_c-1),\qquad
+ N-\rank K=p-\ell-u .
+\end{equation}
+
+\step{One section at each star}
+Make independent copies of the $Q_c$ at the leaves and put $H$ at
+the center. Take a homogeneous basis of $H$ adapted to $U$, and
+homogeneous bases of the $Q_c$, keeping the individual stars.
+The projection is
+\[
+ \pi:\widehat V=H\oplus\bigoplus_c Q_c\longrightarrow V,\qquad
+ (h,(z_c)_c)\longmapsto h+\sum_c\sigma_c(z_c).
+\]
+It is onto, and its kernel projects isomorphically to $R$ by dropping
+the central component. In particular its dimension is $\ell$. There
+are no star coordinates in any relation, since each star outside $H$
+appears in a single component and the sections respect the individual
+star scalings.
+
+For a star outside $H$, lift its ordinary arguments by the section of its unique component and put the residual in $X_c\cap H\subseteq U$. For a star in $H$ with an active argument, the star itself belongs to $U$. Choose a single price-preserving linear section on its ordinary argument space. Its values may use several leaves, since the increment at the star pays for the distance to every leaf. If all arguments of a star in $H$ are inactive, keep them at the center.
+
+Explicitly, in the first case $a$ has leaf coordinate $\bar a$ and
+central coordinate $a-\sigma_c(\bar a)$. In the second case choose
+the section of $\pi$ on a basis of the entire ordinary argument span,
+one old price class at a time, and extend by linearity. All these
+sections extend to the full ordinary space by completing homogeneous
+bases. At an empty star this only requires choosing an extension.
+
+\begin{example}
+Let $s,e,f,g$ be a basis with one star $s$, all prices zero, and take
+\[
+ K=s\wedge\bigl(x_1e+x_2f+x_3(e+f)\bigr).
+\]
+Here $H=U=\spn{s}$, and the three arguments give singleton components.
+Indeed the kernel annihilates $s$ and the displayed generic ordinary
+vector, and its constant span is $s^\perp$. Each $h_i$ is a multiple
+of $s$, so $g_{ij}=0$. Write $E_1,E_2,E_3$ for independent leaf
+coordinates projecting to $e,f,e+f$, with a further line for $g$.
+A linear lift taking $e,f$ to $E_1,E_2$ must take $e+f$ to $E_1+E_2$.
+The vector $E_3-E_1-E_2$ remains a relation of $\pi$. This is why
+the section at $s\in U$ may use more than one leaf.
+\end{example}
+
+\step{Constant terms and partners}
+Place $A_c$ on leaf $c$. Its projection is exactly the
+$\widetilde A_c$ subtracted in $A_*$. Since $\bar A_*=0$ and
+$A_*D\subseteq U$, we have
+$A_*\in\bigwedge^2 H+U\wedge V$. Indeed, split $V$ as $H$ plus a
+homogeneous complement. The complement--complement block is zero and
+the mixed block has image in $U$ on covectors annihilating $H$.
+Lift that block through ordinary homogeneous preimages, keeping its
+$U$ end central. The $H$ block stays at the center.
+
+Choose a homogeneous basis $r_1,\ldots,r_\ell$ of $\ker\pi$. Add
+ordinary partners $d_i$ at the center and constant terms
+$r_i\wedge d_i$, giving $d_i$ the opposite old price to $r_i$.
+The exact sequence for $\pi$ preserves the sum of old prices after
+these partners are included. In a basis beginning with the relations
+and their partners each partner is incident only with its relation.
+Pfaffian expansion at the partners deletes all relation coordinates,
+leaving the projected matrix. The change of basis and ordering
+contribute a fixed nonzero scalar. The argument works in a larger
+matrix and permits different lifts on different summands, provided
+each projects correctly.
+
+Give the coordinates of $U$ and the $d_i$ increment $-1$, and every
+other coordinate increment zero. Every term between distinct sites
+has an end at the center with increment $-1$ and its other end at
+distance one. All same-site terms satisfy~\eqref{eq:charge} as well.
+The leaf orders $r_c$ are odd. The gain is
+\[
+ p-\ell-\dim U\ \ge\ p-\ell-u=N-\rank K\ge2 ,
+\]
+by~\eqref{eq:deficit} and evenness of the rank and order. This proves
+Lemma~\ref{lem:local}.\hfill$\square$
+
+
+\section{Removing a cancelled minimum}\label{sec:repair}
+
+Take the routed graph with optimal prices from Section~\ref{sec:star}.
+The terms using only tight edges and crossing each tree edge once
+give precisely the least graph cost part of the Pfaffian. Suppose
+this entire part vanishes. An improvement at just one site could
+violate the inequalities on its connecting edges. We arrange that
+at least one end of each tight summand has a controlled lift.
+This lets us improve all sites together.
+
+\subsection{One crossing as a contraction}
+At each site take the internal tight terms and add a temporary star
+for each incident tree edge. The star takes a single ordinary
+argument in the site. The local order is even, since every incident
+branch has odd order. For two neighboring sites call their matrix of
+constant crossing entries a \emph{wire bundle}. Use its tight part to
+contract the two corresponding slots bilinearly.
+
+This contraction gives the least layer up to fixed sign. To check
+signs, order a child subtree before its complement. Keeping a single
+cross term in the exterior expansion gives the product of the two
+odd-side volumes completed by its two ends. Moving the ends to the
+prescribed positions gives the two signed Pfaffian cofactors, up to
+an overall sign depending only on the order. Repeat from the leaves.
+As in~\eqref{eq:paired}, this is an integral polynomial identity.
+
+Root the tree arbitrarily. The \emph{message} of a child is the row
+of cofactors on its exposed ordinary coordinates after contracting
+everything below it. This is a polynomial row in the real variables
+of the child subtree. Denote the span of its coefficient rows by $M$.
+If $P$ is the sum of prices on the subtree and $Q_0$ the sum of
+internal tree lengths, a term exposing coordinate $i$ at the boundary
+site costs
+\[
+ w(\text{tuple})=P+Q_0-p_i .
+\]
+Thus a fixed tuple can have nonzero coefficients only at one exposed
+price. This holds even in a subtree without variables. Both $M$ and
+its ordinary annihilator $M^\perp$ split by price.
+
+Let $C$ now denote the tight crossing matrix of a particular bundle,
+viewed as a map from child covectors to parent vectors. The image
+$B=C(M)$ of the message space is homogeneous in old prices, since
+the two endpoint prices on a tight wire sum to $-q_e$. Choose a
+homogeneous parent basis $(u_i)$ beginning in each price class with
+a basis of $B$, and expand
+\[
+ C=\sum_i u_i\otimes z_i .
+\]
+For any $u_i$ outside the chosen basis of $B$, the corresponding
+coordinate of $C(m)$ vanishes for every $m\in M$. This says exactly
+$z_i\in M^\perp$. Each nonzero $z_i$ has a single old price. In
+particular, either $u_i$ is a specified basis vector of $B$ or
+$z_i$ lies in $M^\perp$, possibly both.
+
+\subsection{Simultaneous expansion}\label{sec:wires}
+Assume the least layer is zero. At each child-facing temporary star
+of a parent use a basis of the corresponding $B$ as the arguments.
+At the parent-facing temporary star of a child use a basis of its
+own $M^\perp$. Keep the internal tight arguments at every real star.
+Temporary stars have old price zero. An empty argument space still
+has its star.
+
+Each local Pfaffian with these arguments is generically zero. Indeed
+the incoming arguments are spanned by images of message coefficient
+rows. The child subtrees have disjoint real variables, so any choices
+of these rows occur together by extracting the product of their
+monomials. Multilinearity extends this statement to their spans. At
+a nonroot the outgoing argument annihilates every resulting coefficient
+row, and at the root the zero layer gives the assertion directly.
+Thus Lemma~\ref{lem:local} applies with deficit at least two at every
+site.
+
+Perform the local expansions, then remove all temporary stars. Attach
+each old tree edge at the locations of its two temporary stars. Give
+each new local edge length $\epsilon>0$. For an old tree edge whose
+two temporary increments are $b,b'$, change its length by
+\begin{equation}\label{eq:wire}
+ \Delta q_e=\epsilon(b+b'-2).
+\end{equation}
+Change the prices of the remaining vertices by $\epsilon$ times
+their increments. Old cuts are odd because each old site's total
+number of vertices changes by an even number. On a new cut each
+removed temporary star is replaced on its side by a whole odd branch.
+So the new cuts are odd as well.
+
+\step{Feasibility}
+Measure changes in units of $\epsilon$. At the attachment of a
+temporary star $s$, the charge for a lifted coordinate $k$ is
+$b_k+\dd(k,s)$. It is at most two anywhere. On a specified argument
+it is at most $-b_s$ by~\eqref{eq:charge}. Lift the two factors of
+each $u_i\otimes z_i$ by the linear sections at the two temporary
+stars. One end belongs to a specified span. When that end is at the
+parent, the total change in the right side of~\eqref{eq:dual} is
+at most
+\[
+ (-b)+2+(b+b'-2)=b'\le0 .
+\]
+When it is at the child the bound is $b\le0$. Internal tight terms
+satisfy~\eqref{eq:charge}. Lift old slack terms by arbitrary
+homogeneous sections respecting the star locations. Their original
+slacks are positive, so one sufficiently small rational $\epsilon$
+preserves all inequalities and keeps the old lengths positive.
+
+\step{Preservation}
+The local projections restrict after removing the temporary stars
+because all relations are ordinary. Their direct sum has kernel the
+direct sum of the local relation spaces. Each intersite term projects
+to the original term by construction. Expand at all relation partners
+as in Section~\ref{sec:lift}. The result is the old Pfaffian times a
+fixed nonzero scalar, with each real variable still attached only to
+its own star. This avoids requiring a common choice of section across
+different bundles.
+
+\step{Strict improvement}
+The old price sum is preserved before the increments. In the new dual
+sum~\eqref{eq:wire} restores exactly the temporary increments removed
+at the two ends, less two units per old tree edge. With $s$ old sites
+the increase divided by $\epsilon$ is at least
+\[
+  2s-2(s-1)=2 .
+\]
+The graph matching minimum is therefore strictly larger. It is an
+integer bounded above by the cost of the cheapest nonzero coefficient,
+which did not change. Reoptimize the prices and route again if needed.
+After finitely many strict increases the graph minimum survives in
+the tensor. This completes Lemma~\ref{lem:prices}.\hfill$\square$
+
+\subsection{Rank across a cut}
+Applying the tight contraction to the final presentation expresses
+the minimum supported part as a tree of star tensors. Each original
+position occurs at just one site. Across a tree edge only one ordinary
+slot on each side is needed. Although the improvement argument gives
+no useful size bound on the graph, we can bound the dimension needed
+to communicate across this edge.
+
+\begin{lemma}[One crossing]\label{lem:cut}
+Suppose one side has positions $J$ with respective choice counts
+$d_j$. The matrix of message coefficients on that side has rank at
+most $1+\sum_{j\in J}d_j$. This also bounds the rank of the flattening
+of the minimum part across the cut, whose rows and columns are the
+two sides' configurations.
+\end{lemma}
+
+\begin{proof}
+For each tuple on that side take its full odd matrix with the
+chosen arguments, before any cost restriction. The signed Pfaffian
+cofactor column belongs to its kernel by expansion with a repeated
+row and column. If all columns vanish the result follows. Otherwise
+choose a reference tuple with a nonzero cofactor. Its matrix $K_0$
+has corank one, since deleting one coordinate gives a nonsingular
+matrix.
+
+All changes from $K_0$ have image in the fixed space $S$ spanned by
+the star coordinates and the differences from their reference
+arguments. Each position contributes at most $1+(d_j-1)$ dimensions.
+A cofactor column $z$ for any tuple matrix $K_1$ satisfies
+$K_0z=(K_0-K_1)z\in S$. Thus all columns lie in the inverse image
+$K_0^{-1}(S)$ of dimension at most $1+\sum_j d_j$.
+
+Retain rows for exposed ordinary coordinates at the boundary site.
+Multiply tuple column $\alpha$ by $t^{w(\alpha)-P-Q_0}$ and row $i$
+by $t^{p_i}$, clearing rational exponents by a common multiplier.
+In every nonzero entry the exponent is nonnegative by~\eqref{eq:dual}.
+Indeed the exposed coordinate is at the boundary and each internal
+cut on its far side is odd. Exponent zero selects exactly the tight
+terms crossing every internal cut once. The constant matrix is
+therefore the message matrix, up to the fixed ordering convention.
+Diagonal scaling over the rational function field preserves rank,
+and specialization at zero cannot increase it, by minors. The
+flattening factors through this message matrix.
+\end{proof}
+
+
+\section{Trees for successive faces}\label{sec:tree}
+
+We next separate two roles of a tree edge. Its vector space carries
+coefficients and has dimension bounded by a matrix rank. For the
+isolation argument we only need to know the component of a bipartite
+graph in which a configuration lies. That component remains meaningful
+even when later changes of basis alter every entry of a local tensor.
+
+\subsection{Edge spaces and states}
+Let $f$ be a nonzero star tensor with $m\ge2$ binary labels. Include
+one extra root leaf with a single choice of cost zero by multiplying
+by a new variable, using an extra star and its ordinary partner.
+Initially the tree has one internal node carrying this tensor and
+identity maps at its leaves. In general the fixed leaves are the
+$m+1$ external positions. Each internal node has degree at least
+three and carries a star tensor whose positions are the incident
+edges. An edge pairs its two index spaces bilinearly, with ordinary
+summation over dual bases. Leaves are matrices taking an external
+choice to an index vector. Fixing the leaf choices in a branch and
+contracting gives a vector at its outgoing edge. Absorb a bivalent
+node by matrix multiplication and evaluate any terminal branch
+without external labels. Both operations preserve star presentations.
+
+A \emph{refinement} replaces internal nodes by trees and retains
+the old leaf bipartitions. After the preceding simplifications, the
+old tree can be recovered by contracting internal edges. Each cut
+inside a replacement separates unions of old branches.
+
+\step{Minimal edge spaces}
+At one edge restrict the pairing to the spans of the configuration
+vectors of the two sides. Quotient each span by its annihilator
+against the opposite span. The pairing becomes perfect and has
+dimension equal to the flattening rank. Factor the pairing on those
+spans through dual bases and extend the two maps linearly to the
+old spaces. Applying the maps to the incident tensor indices
+preserves the global array. One pass over all edges suffices. Once
+an edge dimension equals its flattening rank, further operations
+preserving the array cannot force it below that rank. In this
+minimal form both families of configuration vectors span their
+whole edge spaces.
+
+\step{States}
+In a flattening delete zero rows and columns and take the connected
+components of the bipartite graph of nonzero entries. Call them
+\emph{states} of the edge. A supported configuration determines the
+same state from either side. Their number is at most the rank by
+block diagonality. In minimal spaces the spans belonging to different
+components on one side form a direct sum, paired perfectly block by
+block with the other side. Indeed a relation across spans can be
+tested on the opposite component spans, and the full pairing is
+nondegenerate. Choose bases respecting the direct sums. Restricting
+the support can only refine states on a retained cut, since only
+edges and isolated vertices of the bipartite graph are removed.
+
+\step{Local support}
+Let $\cF$ denote the global support. At $v$ let $\cF_v$ be the tuples
+of incident states seen on $\cF$. These are exactly the nonzero
+blocks of the local tensor when indices are grouped by state.
+Each branch supplies a spanning family of vectors from configurations
+in its state. A nonzero multilinear restriction is nonzero on some
+tuple of these vectors. Since the branches are disjoint their choices
+can be realized simultaneously. The reverse implication follows by
+contraction.
+
+\subsection{Taking a face preserves the old cuts}\label{sec:face}
+Give the binary leaves additive integer costs. We wish to keep the
+minimum supported configurations with their original coefficients.
+First minimize all edge spaces. Orient the contractions toward the
+extra root leaf. On each edge choose a basis of outgoing vectors
+from actual configurations below it, processing them in order of
+nondecreasing cost and retaining each rank increase. Give a basis
+vector the cost of its chosen configuration. An outgoing vector of
+cost $c$ uses only basis vectors of assigned cost at most $c$.
+
+At an internal node each nonzero entry in these bases satisfies
+\begin{equation}\label{eq:tel}
+ \sum_{\text{children}} c_{\rm in}-c_{\rm out}\ge0 .
+\end{equation}
+Indeed its incoming basis vectors are actual configurations which
+can be concatenated, and the resulting vector obeys the basis cost
+bound. At a binary leaf the difference is the actual cost less the
+outgoing basis cost. The root edge has dimension one and a nonzero
+root functional, so its basis cost is the global minimum.
+
+In any nonzero product of entries these differences telescope to
+the cost of the configuration less the global minimum. Keeping
+only zero differences preserves \emph{every} product at the minimum
+cost, including products cancelling one another. At higher cost
+no product survives, and below the minimum there could be no such
+product. A supported minimum exists, so every node has a nonzero
+part of difference zero. At an internal node~\eqref{eq:tel} is an
+additive cost on separate indices. Lemma~\ref{lem:prices} and the
+tight contraction realize this part by a tree of star tensors.
+At leaves delete the entries of positive difference. This gives a
+refinement. Suppressing a bivalent piece preserves the old cut
+because its two consecutive cuts give the same leaf bipartition.
+
+\subsection{Local affine equations}\label{sec:incidence}
+For each tuple of states at $v$, write its indicator with one unit
+coordinate at the selected state of each incident edge. Let $L_v$
+be the rational span of differences of these indicators over
+$\cF_v$. From now on the incidence equations are over $\Q$, even
+when the tensor is over a field of characteristic two.
+
+\clearpage
+\begin{lemma}[Signed incidence]\label{lem:incidence}
+The tree can be further refined without changing the array so that
+at each internal node $v$ the space $L_v$ is the kernel over $\Q$
+of a matrix with entries $0,\pm1$ and at most two nonzeros in each
+column. After minimization all edge dimensions are at most $3(m+1)$.
+The description and bounds can be maintained through any finite
+sequence of face operations.
+\end{lemma}
+
+\begin{proof}
+\emph{A cost testing all candidate kernels.}
+Choose integer weights $w$ in $L_v^\perp$, giving all basis indices
+of a state its common weight. The total is constant on $\cF_v$.
+For every possible signed matrix kernel $K'$ on these columns with
+$K'\not\subseteq L_v$, require $w\notin(K')^\perp$. There are only
+finitely many kernels, since rows have finitely many types and
+repetitions can be deleted. Each exclusion is a proper rational
+subspace of $L_v^\perp$, so one can choose such a vector and clear
+denominators. No algorithm for finding it is needed.
+
+Apply Lemma~\ref{lem:prices} at $v$. By the local support property
+the whole local support is minimum. If the resulting tree separates
+the incident positions into two groups of size at least two, install
+it and start again with minimal spaces. This adds a new proper leaf
+bipartition. The number of distinct cuts is bounded by the number
+of edges of a reduced tree on the fixed leaves, so only finitely
+many such steps occur.
+
+\step{A site with the positions separated}
+If no proper split occurs, there is a site with at most one original
+position in each branch away from it. Move toward a branch containing
+more than half the positions until none exists. Since there are at
+least three positions, a branch with at least two at the final site
+would give a proper split. In the tight contraction at this site
+each position is represented by a real star there or by one temporary
+star carrying a single-position branch.
+
+Let $w_{e\tau}$ be the weight of state $\tau$ at position $e$.
+At a real star $s$ its arguments use ordinary price $w_{e\tau}-p_s$.
+For a single-position branch, a contributing exposed coordinate $i$ has
+$w_{e\tau}=P+Q_0-p_i$ by the one-crossing calculation. The tight wire
+to a central coordinate $k$ gives $p_k=-p_i-q_e$. In both cases
+there is a fixed offset $\alpha_e$ so that the ordinary price
+$\rho_{e\tau}$ satisfies
+\[
+ w_{e\tau}=\alpha_e+\rho_{e\tau},\qquad
+ \alpha_e=
+ \begin{cases}
+ p_s & \text{for a real star }s,\\
+ P+Q_0+q_e & \text{for a branch with one position}.
+ \end{cases}
+\]
+A branch without positions gives a fixed choice of weight zero.
+Every state occurs, so the ordinary price of each is well defined.
+
+\step{Two entries per column}
+Use a row of ones on the states of each position. Also take a row
+for each nonzero absolute ordinary price. In column $(e,\tau)$
+put the sign of $\rho_{e\tau}$ in row $|\rho_{e\tau}|$ when this
+price is nonzero. All remaining entries vanish. In a contributing
+matching every ordinary edge left after the stars are matched pairs
+opposite prices. Thus the signed counts at the stars are fixed by
+the stock of ordinary coordinates, after accounting for the fixed
+branches. Every supported difference is in the resulting kernel.
+Conversely the weight vector is a linear combination of the rows
+by the offset formula. The choice of $w$ forces the kernel to be
+contained in $L_v$. This proves equality. When no vertex gives a
+proper split, all vertices have this description without installing
+any trivial splits.
+
+\step{Dimension bound}
+Maintain the stronger bound $3a-1$ on each shore with $a$ leaves,
+counting the extra root here. It holds for every initial cut.
+Across an old cut the flattening rank cannot increase on taking a
+face. Scale rows and columns by the monomials of their partial
+costs, remove the overall minimum power and specialize at zero.
+The entries have nonnegative exponents and minors give the bound.
+For a new proper split grouping $h\ge2$ former branches with shore
+sizes $a_i$, Lemma~\ref{lem:cut} bounds the dimension needed on that
+side by
+\[
+ 1+\sum_{i=1}^h(3a_i-1)\le3\sum_{i=1}^h a_i-1 .
+\]
+Attaching the remaining subtrees cannot increase rank. Apply the
+same argument to the opposite shore. Trivial cuts duplicate old ones.
+\end{proof}
+
+
+\section{Isolating small branches}\label{sec:small}
+
+We now have a nonempty support $\cF\subseteq\{0,1\}^m$ and a reduced
+tree $T$ as in Lemma~\ref{lem:incidence}. The extra one-choice leaf is
+the root, and we exclude it when counting ordinary leaves. It carries
+no cost. A \emph{digit} $w\in\Z_{\ge0}^m$ replaces $\cF$ by the
+configurations minimizing $w\cdot x$, retaining their coefficients.
+We then use Section~\ref{sec:face} and Lemma~\ref{lem:incidence} to
+obtain a refined tree.
+
+A \emph{continuation} is any finite sequence of these face operations
+and refinements, including the empty sequence and zero-cost steps.
+Every step preserves all old leaf bipartitions and only removes
+configurations from the support. All trees considered at the ends
+of steps have the description of Lemma~\ref{lem:incidence}.
+For each digit we will prove a statement with the following order
+of quantifiers.
+\begin{quote}
+For each present support and tree satisfying the current invariant,
+one can choose a digit on the present tree such that, after taking
+its minimum face, the next invariant holds in every continuation.
+\end{quote}
+In particular, we cannot list only the small cuts visible now and
+assume that this list contains the cuts of the next tree.
+
+\subsection{Functions determined by a state}\label{sec:persistence}
+If two functions of the opposite shores of a cut sum to a constant
+on $\cF$, each function is determined there by the state of the cut.
+Indeed, any two rows sharing a column have the same function value,
+and the same holds for columns sharing a row. Follow a path in the
+bipartite graph. In particular, on a later support, the partial cost
+of any earlier digit on either shore of \emph{any} cut is a state
+function, since the total is constant.
+
+Here is a second use of this observation. At an old node $v$, every
+$a\in L_v^\perp$ gives an equation
+\begin{equation}\label{eq:old}
+  \sum_{e\ni v} a_e(\tau_e)=\text{constant on }\cF ,
+\end{equation}
+where $\tau_e$ is the state of the old edge $e$. Each summand can
+be read from the branch away from $v$. Consider a refinement $T'$
+with support $\cF'\subseteq\cF$. At a vertex $v'$ replacing $v$,
+the directions out of $v'$ partition the old branches into groups.
+The partial sum of~\eqref{eq:old} on each group is determined by
+the new state in that direction. All branches in the group lie on
+one shore of its cut and all others lie on the opposite shore.
+Apply the preceding observation on $\cF'$. The same reasoning works
+for a connected piece replacing part of $v$, grouping omitted old
+branches by the boundary directions of the piece. It applies to
+\emph{every} old affine equation, independent of the digits used.
+
+\subsection{The scale invariant and local differences}
+Orient the tree away from the root. At scale $1\le k<m$ an edge is
+\emph{small} if its descendant side has at most $k$ ordinary leaves.
+All other edges are large. Use the following invariant.
+\[
+ \mathcal I_k:\quad
+ \begin{minipage}[c]{0.78\linewidth}
+ In every continuation, on every small edge the state determines
+ the entire binary pattern on its descendant leaves.
+ \end{minipage}
+\]
+For $k=1$ use one initial digit nonzero on every unit vector. On a
+binary leaf cut, the two different rows can be in one connected
+component only if they have a common column. The two corresponding
+configurations would differ at that label alone, so both cannot
+minimize this digit. Every possible one-leaf cut is already present
+and the states on it can only refine. This proves $\mathcal I_1$.
+
+Assume $\mathcal I_k$. Call an internal vertex $v$ a \emph{core
+vertex} if its incoming edge is large. At such a vertex put
+\[
+ \Lambda_v=\{d\in L_v\cap\Z^{\,\sum_{e\ni v}|\Sigma_e|}:
+            d_{e\tau}=0\text{ for all large }e\ni v\},
+\]
+where $\Sigma_e$ is the state set of edge $e$. For each small child
+edge $e$ of size $a_e$, let $P_e(\tau)$ be the pattern determined
+by state $\tau$, extended by zeros off that branch. Set
+\begin{equation}\label{eq:measure}
+ |d|_v=\sum_{e\ {\rm small}} a_e\sum_{\tau\in\Sigma_e}|d_{e\tau}|,
+ \qquad
+ B_vd=\sum_{e\ {\rm small}}\sum_{\tau\in\Sigma_e}d_{e\tau}P_e(\tau).
+\end{equation}
+We also apply these formulas to the small coordinates of vectors
+with some large coordinates prescribed. A nonzero state difference
+can have zero image, so it is essential to count distinct images.
+
+\begin{lemma}[Counting short images]\label{lem:walk}
+Let $M$ be a matrix with entries $0,\pm1$ and at most two nonzeros
+per column. Give its columns positive integer lengths and let
+$|d|$ be the weighted sum of absolute coordinates. Let $B$ be a
+linear map. If all integer kernel vectors of length $<D$ have zero
+image under $B$, then the number of distinct images of integer
+kernel vectors of length $<2D$ is polynomial in the number of
+columns, with absolute exponent.
+\end{lemma}
+
+\begin{proof}
+Replace column $j$ by $|d_j|$ copies, each with incidence signs
+multiplied by $\operatorname{sgn}(d_j)$. At each row pair positive
+ends with negative ends. Each copy has at most two ends, so the
+result is a disjoint union of closed walks and paths with free ends.
+A column without ends forms a path by itself. Each component
+gives an integer kernel vector. Their lengths add exactly, since
+all copies of one column have the same sign. At most one component
+can have length at least $D$. Only this component can contribute
+a nonzero image.
+
+Read that component in order, cutting a closed walk at any point.
+Record each copy of length at least $D/4$ separately. Partition
+each remaining run greedily into maximal consecutive pieces of
+length $<D/2$, starting at its first copy. Every nonfinal piece of
+a run has length at least $D/4$, since the next copy has length
+$<D/4$. There are fewer than eight long copies, at most eight
+nonfinal pieces and at most eight final pieces.
+
+For a short piece with signed multiplicity vector $u$, record just
+its signed boundary $Mu$, given by at most two unpaired row ends.
+If two short pieces have equal boundary, their difference lies in
+the integer kernel and has length $<D$, so their images coincide.
+A long single copy needs only its column and sign. These records
+determine the image of the component, including when endpoints
+repeat or are free. Nonempty rows number at most twice the number
+of columns. A bounded number of records therefore gives polynomially
+many images.
+\end{proof}
+
+\subsection{Transferring a bound to future cuts}
+Deleting all large-edge columns of the matrix in
+Lemma~\ref{lem:incidence} gives exactly the local kernel needed for
+$\Lambda_v$ after putting zeros back in those columns.
+
+\begin{lemma}[Transfer]\label{lem:transfer}
+Assume $\mathcal I_k$. Let $v'$ be a core vertex in any continuation
+and let $v$ be its image in the present tree. Then $v$ is a core
+vertex. For each $d'\in\Lambda_{v'}$ there is a vector $d$ satisfying
+\begin{equation}\label{eq:transfer}
+ d\in\Lambda_v,\qquad |d|_v\le |d'|_{v'},\qquad B_vd=B_{v'}d'.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The old incoming descendant set contains the new one. Each small
+direction at $v'$ groups only old small child branches at $v$.
+By $\mathcal I_k$, its state gives the full pattern in that direction,
+hence the old patterns and old states there. Map one unit of this
+state to one unit at each of the corresponding old states. Extend
+linearly and put zero on all other old branches.
+
+To see that the resulting $d$ lies in $L_v$, test any
+equation~\eqref{eq:old}. By Section~\ref{sec:persistence} its partial
+sums over the new directions give an affine equation on the new
+local tuples. Pair it with $d'$. All large directions give zero,
+leaving precisely the pairing of the old equation with $d$. Hence
+$d$ annihilates $L_v^\perp$. Its coordinates are integral and vanish
+on large edges. Branch sizes add, and combining contributions to
+an old coordinate can only lower the absolute sum. This gives the
+length bound. The patterns on the disjoint old branches concatenate
+to the new pattern, which proves the image identity.
+\end{proof}
+
+\begin{proposition}[Local bound]\label{prop:local}
+Starting with $\mathcal I_k$, one can choose $O(\log(k+1))$ digits
+so that in every subsequent continuation and at every core vertex,
+\begin{equation}\label{eq:short}
+ d\in\Lambda_v,\quad |d|_v\le 8k
+ \quad\Longrightarrow\quad B_vd=0 .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Initially the assertion for lengths strictly below $D=1$ holds
+everywhere. Suppose it holds below $D$. At every core vertex of the
+\emph{present} tree list the nonzero images of length $<2D$.
+Lemma~\ref{lem:walk} bounds the union by a polynomial. Choose one
+digit $w$ nonorthogonal to every image in the list, using the family
+of Section~\ref{sec:menu}, and take its minimum face.
+
+In any continuation after this digit, its total cost is constant
+on the support. At a core vertex $v'$ its partial cost in each
+direction is thus a function of that state. On a small edge this
+function is $w\cdot P_e(\tau)$. Their sum is constant on the local
+tuples. Pairing the equation with $d'\in\Lambda_{v'}$ removes the
+large directions, giving $w\cdot B_{v'}d'=0$. If $|d'|_{v'}<2D$
+and its image were nonzero, Lemma~\ref{lem:transfer} would put this
+same image on the present list, a contradiction.
+
+Double $D$ up to the first power of two strictly above $8k$. This
+gives~\eqref{eq:short}, including equality at the threshold, with
+the required quantifier over all subsequent refinements.
+\end{proof}
+
+
+\section{Chains and the universal family}\label{sec:chains}
+
+It remains to grow the scale. An edge just above the size threshold
+has a particularly simple descendant tree of large edges. It cannot
+have two disjoint large branches if its size is at most $2k$. We
+therefore study a path of core vertices, keeping track of the states
+at its two ends.
+
+\subsection{Doubling the scale}\label{sec:chain}
+A \emph{chain} is a downward path of core vertices whose only incident
+large edges are the path edges, the incoming edge at the top, and
+possibly one outgoing edge at the bottom. The last two are its
+boundaries. The \emph{region} is the set of ordinary leaves in all
+small child branches along the chain. If $A$ is the descendant set
+at the top boundary and $Z$ the one at the bottom, the region is
+$A\setminus Z$. Use $Z=\varnothing$ in the absence of a bottom
+boundary. We only consider regions of size at most $2k$.
+
+\begin{proposition}[Chains]\label{prop:chain}
+Assume $\mathcal I_k$ and~\eqref{eq:short} in all continuations.
+After at most $\lceil\log_2(m+2)\rceil$ further digits, the boundary
+states of every such chain determine its region pattern in every
+continuation. In particular $\mathcal I_{2k}$ holds.
+\end{proposition}
+
+\begin{proof}
+Use chain length measured in vertices. For a single vertex, take
+two supported configurations with the same boundary states. Their
+local indicator difference is in $\Lambda_v$. Its length is at
+most $2|A\setminus Z|\le4k$ and its image is exactly their region
+difference. Equation~\eqref{eq:short} makes this zero.
+
+Suppose the assertion holds through length $l$ in all continuations.
+We construct a polynomial list on the present tree containing all
+possible nonzero differences for chains of length at most $2l$ in
+future refinements. One new digit will eliminate them simultaneously.
+
+\step{Projecting a future chain}
+Take two supported configurations in a continuation with equal
+states on the boundaries of such a chain. Contract the new edges to
+map it to the present tree. Each old vertex has connected preimage,
+so the image consists of $s\le 2l$ consecutive distinct old core
+vertices, each accounting for a contiguous piece. Each traversed
+old edge is large. A small child direction hanging from a new chain
+vertex groups old small child branches at its image. Conversely
+the chain cannot traverse an old small edge, so each old small branch
+at a path vertex lies either wholly inside the region or wholly
+outside it. The included old small branches therefore partition the
+region.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.9cm,y=0.83cm, font=\small,
+  dot/.style={circle,fill=ink,inner sep=2.2pt},
+  enddot/.style={circle,draw=warm,fill=white,line width=1pt,inner sep=2.1pt},
+  chain/.style={draw=accent,line width=1.6pt},
+  outertwig/.style={draw=warm,line width=0.8pt},
+  bound/.style={draw=warm,line width=1.1pt,densely dashed},
+  smallbranch/.style={draw=accent,line width=0.85pt}]
+ \foreach \y in {0,3.1}{
+  \draw[chain] (3.8,\y) -- (7.15,\y) -- (10.5,\y);
+  \foreach \x/\j in {3.8/1,7.15/2,10.5/3}{
+    \draw[smallbranch] (\x,\y) -- ++(0,-0.44);
+    \path[draw=accent,fill=accent!8]
+     (\x,\y-0.44) -- (\x-0.49,\y-1.18) -- (\x+0.49,\y-1.18) -- cycle;
+    \node[font=\footnotesize,text=accent] at (\x,\y-0.92) {$S_{\j}$};
+    \node[dot] at (\x,\y) {};
+  }
+ }
+ \node[anchor=west,font=\small\bfseries,text=ink] at (-0.2,4.03) {Present tree};
+ \node[anchor=west,font=\small\bfseries,text=ink] at (-0.2,0.98) {Refinement};
+ \foreach \x/\j in {3.8/1,7.15/2,10.5/3}{
+    \node[above=3pt] at (\x,3.1) {$v_{\j}$};
+    \node[above=3pt] at (\x,0) {$v'_{\j}$};
+ }
+ \foreach \x/\z/\u/\a/\b in {3.8/2.05/0.8/\alpha/\beta,10.5/12.25/13.5/\gamma/\delta}{
+    \draw[outertwig] (\u,3.49) node[text=warm,fill=white] {$\a$} -- (\x,3.1)
+     -- (\u,2.42) node[text=warm,fill=white] {$\b$};
+    \draw[outertwig] (\u,0.39) node[text=warm,fill=white] {$\a$} -- (\z,0)
+     -- (\u,-0.68) node[text=warm,fill=white] {$\b$};
+    \draw[bound] (\x,0) -- (\z,0);
+    \node[enddot] at (\z,0) {};
+    \node[dot] at (\x,3.1) {};
+    \node[dot] at (\x,0) {};
+ }
+ \node[text=warm,above=3pt,font=\footnotesize] at (2.73,0) {top};
+ \node[text=warm,above=3pt,font=\footnotesize] at (11.64,0) {bottom};
+\end{tikzpicture}
+\caption{A chain directed from left to right. Contracting the two
+dashed boundaries recovers the present tree. The region comprises
+$S_1,S_2,S_3$. Equal new boundary states fix the contributions of
+$\{\alpha,\beta\}$ and $\{\gamma,\delta\}$ to each old endpoint
+equation, even if individual branch states change.}
+\label{fig:chain}
+\end{figure}
+
+\step{What can be omitted}
+At each old path vertex $v$ take the old state-indicator differences
+on the included small branches and the old path edges traversed
+there. Put zero on all other directions. This vector belongs to $L_v$.
+Indeed the omitted directions are grouped beyond the top or bottom
+boundary of the future chain, as in Figure~\ref{fig:chain}. For a
+given group their union is the outside shore of that boundary, and
+the other branches at $v$ lie on its opposite shore. Hence the sum
+of the corresponding terms of any equation~\eqref{eq:old} is fixed
+by the boundary state. Its difference vanishes for the two
+configurations. Zeroing the group preserves the equation even when
+the individual terms vary. If both ends map to the same $v$, apply
+the argument to each omitted group separately.
+
+When $s=1$ the retained vector has zero large coordinates and length
+at most $4k$. Its region difference vanishes by~\eqref{eq:short}.
+Suppose then that $s\ge2$.
+
+\step{Listing endpoint and interior differences}
+For each oriented old path use the following data.
+\begin{enumerate}
+\item At each endpoint prescribe the two ordered old states on the
+one traversed large edge. This fixes the indicator difference there.
+Consider all integer vectors of $L_v$ with that prescription, zero
+on all other large edges and small-coordinate length at most $4k$.
+All such vectors have the same small-branch image. Indeed any two
+differ by an element of $\Lambda_v$ of length at most $8k$, and
+\eqref{eq:short} applies. If the prescription is feasible, use that
+one image. This accounts for every partial endpoint without listing
+the possible subsets of omitted branches.
+\item Every strictly interior old vertex is traversed from its
+incoming edge to a large child. There can be no extra large child,
+since it could neither lie in a small direction nor be beyond an
+external boundary. All side branches there are included. Split the
+interior, if nonempty, into at most two consecutive chains of length
+at most $l$. Prescribe for each part the two configurations' states
+at each boundary. The induction hypothesis on the present tree
+fixes both region patterns and hence their difference whenever the
+prescription occurs.
+\end{enumerate}
+Add the two endpoint images and the interior differences. There are
+polynomially many paths and subdivisions. The endpoints use four
+state indices, and the two interior parts use at most eight more.
+Each index has at most $3(m+1)$ values. The resulting list has
+polynomial size and covers all prospective differences, including
+those whose two endpoints both split later.
+
+\step{Choosing the digit}
+Take a digit nonorthogonal to every nonzero vector on this list.
+After its minimum face and in all continuations its total cost is
+constant. For two configurations with equal chain boundary states,
+the cost outside the region is fixed, one partial cost per boundary
+by Section~\ref{sec:persistence}. The region difference therefore
+has digit cost zero, so it must vanish. This doubles the length
+bound in every continuation.
+
+A reduced tree on $m+1$ leaves has at most $m-1$ internal vertices.
+The stated number of doublings covers all chain lengths. Below
+any edge with descendant size in $(k,2k]$, the core is a single
+chain because two large children would require more than $2k$
+leaves. The edge is its top boundary and there is no bottom boundary.
+Its state determines the entire descendant pattern. Together with
+$\mathcal I_k$ this gives $\mathcal I_{2k}$.
+\end{proof}
+
+\subsection{An explicit family of digits}\label{sec:menu}
+We give coarse uniform bounds to avoid any dependence on hidden
+constants in the enumeration. Set $N=m+2\ge4$. Every list above
+has at most $N^{500}$ vectors, each in $\Z^m$ with all coordinates
+of absolute value at most $64N$. Here are details.
+\begin{itemize}
+\item A node has at most $3N^2$ columns and at most $6N^2$ nonempty
+incidence rows. A signed boundary is recorded by one of at most
+$(12N^2+1)^2$ ordered pairs of ends, allowing an empty end.
+Including single signed copies and delimiters gives fewer than
+$N^{10}$ choices per record. At most $32$ records and the choice of
+a node suffice in Lemma~\ref{lem:walk}. At scale $k$ a power of two,
+the last length threshold is $16k$, which bounds the absolute value
+of every image coordinate.
+\item A path is fixed by two vertices. Its interior can be split at
+any one of at most $N$ places. Its at most twelve state indices have
+at most $3N$ choices each. Each endpoint contributes length at most
+$4k$ and each interior part contributes at most one in absolute value
+per coordinate. These estimates also cover the initial unit vectors.
+\end{itemize}
+
+Let $b=256N+1$, renumber the labels $0,\ldots,m-1$ and use the digits
+\begin{equation}\label{eq:digit}
+ w_i(q)=b^i\bmod q,\qquad 2\le q\le P=N^{510}.
+\end{equation}
+The digit with $q=2$ is nonzero in every coordinate. For any nonzero
+listed vector $d$ let $Z_d=\sum_i d_i b^i$. If its highest nonzero
+position is $j$, all lower contributions together have magnitude
+at most $64N(b^j-1)/(b-1)<b^j/4$. Thus $0<|Z_d|<b^m$.
+The absolute product over the nonzero list entries has fewer than
+$N^{505}$ bits, since $1+N^{500}m\log_2 b<N^{505}$.
+
+Some modulus in~\eqref{eq:digit} fails to divide the product. Indeed
+\[
+ \operatorname{lcm}(1,\ldots,P)
+ \ \ge\ \max_j\binom{P-1}{j}
+ \ \ge\ 2^{P-1}/P .
+\]
+For the first inequality each binomial coefficient divides the least
+common multiple. For each prime, every prime power up to $P-1$
+contributes at most one to the binomial valuation by the factorial
+valuation formula. The second inequality follows by averaging.
+The least common multiple therefore exceeds the absolute product.
+For a modulus failing to divide the product, no individual $Z_d$
+is divisible by it, even for a composite modulus. Each
+$w(q)\cdot d$ is then nonzero modulo $q$ and hence nonzero as an
+integer. For an empty list any modulus works.
+
+
+\begin{proof}[Proof of Theorem~\ref{thm:iso}]
+Use Section~\ref{sec:face} first for the prescribed initial face.
+Equation~\eqref{eq:paired} and the binary construction supply the
+starting tree. Set $h=\lceil\log_2 m\rceil$ and
+$a=\lceil\log_2 N\rceil$. Use one initial digit for $\mathcal I_1$.
+At scale $k=2^i$, $0\le i<h$, use $i+4$ local doublings to reach
+$16k$ in Proposition~\ref{prop:local}, followed by $a$ chain
+doublings in Proposition~\ref{prop:chain}. Once $k\ge m$ the root
+edge has a single state and determines the entire configuration,
+so the surviving support is a singleton.
+
+The schedule has
+\[
+ R=1+h(4+a)+\frac{h(h-1)}2=O(\log^2 m)
+\]
+digits. Concatenate each sequence using place base $B=mP+1$, giving
+$W_i=\sum_{j=1}^R B^{R-j}w_i(q_j)$. A digit total is at most
+$m(P-1)<B$, so comparison of totals is lexicographic.
+The same schedule works if isolation occurs early. The
+$(P-1)^R=m^{O(\log^2 m)}$ sequences give weights below $B^R$,
+using $O(\log^3 m)$ bits per weight. Every choice needed in the proof
+occurs on this list. Different inputs or faces may use different
+sequences. All sequences are indexed independently, using only
+modular powers and integer arithmetic as detailed in
+Section~\ref{sec:circuits}.
+\end{proof}
+
+
+\section{From isolation to integral search}\label{sec:search}
+
+\subsection{Extending an independent set to a paired basis}
+Return the empty set if there are no rows or no original labels.
+Otherwise pad with at most one zero row to make the number $n'$ of
+rows even. Append a fresh label for every pair $(e_i,e_j)$ with
+$1\le i<j\le n'$, as in the coordinate completion of~\cite{nsv}.
+Write $I$ for the set of all $m=m_0+\binom{n'}2$ labels and $I_0$
+for the original ones.
+
+Given any independent original set $S$, take a basis of the quotient
+by its column span from the images of the coordinate vectors. There
+are $n'-2|S|$ such vectors, an even number. Pair them arbitrarily to
+extend $S$ to a paired basis. Conversely, deleting the new pairs from
+any paired basis leaves an independent set. Every paired basis has
+$n'/2$ labels. Therefore minimizing the number of added pairs on the
+augmented support maximizes the number of original pairs.
+
+\subsection{Parallel trials and deletion tests}
+Prepend the digit $\eta_i=\one_{\{i\notin I_0\}}$ to each sequence
+in Theorem~\ref{thm:iso}. With the notation of Section~\ref{sec:menu}
+the final weights are
+\[
+ W_i=B^R\eta_i+\sum_{j=1}^{R} B^{R-j}w_i(q_j)<B^{R+1}.
+\]
+The added objective has total at most $m<B$. All trials can be run
+independently. In each, perform the following steps.
+\begin{enumerate}
+\item For $J=I$ and all $J=I\setminus\{i\}$ form in parallel
+\[
+ D_J(t)=\det\Bigl(\sum_{i\in J}t^{W_i}
+             (a_i b_i^\tr-b_i a_i^\tr)\Bigr).
+\]
+Discard the trial if $D_I=0$.
+\item Find the smallest $h$ with $[t^h]D_I\ne0$ and take the candidate
+\[
+ S_W=\{i\in I:[t^h]D_{I\setminus\{i\}}=0\}.
+\]
+\item Require $|S_W|=n'/2$ and $\det C_{S_W}\ne0$ for the augmented
+column matrix. Discard the trial if either check fails.
+\end{enumerate}
+Among the surviving candidates return $S_W\cap I_0$ of largest size,
+breaking ties by trial order.
+
+\begin{proof}[Correctness of Theorem~\ref{thm:search}]
+At least one trial isolates the face minimizing the number of added
+pairs. Its Pfaffian after substitution has a unique cheapest supported
+monomial, of cost $d$ and coefficient $c\ne0$. By~\eqref{eq:paired}
+the determinant has lowest term $c^2 t^{2d}$ in every characteristic.
+A deletion just removes the paired-basis monomials using its label.
+It cannot introduce a supported monomial of cost less than $d$.
+The coefficient at $2d$ survives precisely upon deleting an unselected
+label. Thus the candidate is exactly the isolated basis and passes
+both checks.
+
+In a trial without isolation, deleting a label can uncover a lower
+term whose contributions previously cancelled. We draw no conclusion
+from such a trial unless its candidate passes both checks. Every
+accepted projection is feasible, and an optimum projection occurs
+among them. The final comparison is therefore exact.
+\end{proof}
+
+\subsection{Circuits and uniformity}\label{sec:circuits}
+
+\step{Polynomial arithmetic}
+A bound on every final determinant degree is $D=n' B^{R+1}$,
+independent of the trial. Work throughout in $\F[t]/(t^{D+1})$,
+so the final degree bound suffices even if intermediate expressions
+would have larger degree. Store coefficient arrays and use balanced
+bounded-fan-in sums for convolution and matrix products. The depth
+of one such product is logarithmic in the product of the dimensions
+and array lengths.
+
+Use the division-free parallel determinant construction of
+Berkowitz~\cite{berk}. For a matrix with leading scalar $a$,
+off-diagonal row $u$ and column $v$, and trailing block $M$, its
+characteristic polynomial is the nonnegative-power part in $\lambda$
+of
+\[
+ \det(\lambda I-M)
+ \left(\lambda-a-\sum_{j\ge0}uM^jv\,\lambda^{-j-1}\right).
+\]
+This is the Schur complement identity expanded formally at infinity.
+The identity is polynomial in the entries, hence valid over the
+truncated ring. Only powers through the matrix order are needed.
+Compute the powers of all trailing matrices in parallel by repeated
+squaring and balanced products. Each bordering step is a linear
+transformation of the coefficient vector of the trailing characteristic
+polynomial. Multiply the transformations in a balanced tree, then
+read the signed constant term.
+
+The number of trials, the number of coefficient slots and their
+products to any fixed power are quasipolynomial in $n+m_0+2$.
+Within every trial all deletions run in parallel. Zero tests and
+prefix operations locate the least nonzero coefficient. Prefix counts
+of the selected labels route the columns of a candidate into the
+verification matrix. Size tests, verification determinants and
+comparison of surviving candidates have polylogarithmic depth.
+This proves the exact field bound.
+
+\step{Rational input}
+Before adding coordinate pairs, multiply every original entry by a
+common denominator formed by a balanced product of the input
+denominators. On every mixed column subset this only scales the
+original columns by a nonzero constant. Use integers thereafter.
+For a polynomial $g$ write $\|g\|_1$ for the sum of absolute values
+of its coefficients. Truncated multiplication is submultiplicative
+in this norm. If the maximum entry norm is $H_0$, each entry of a
+$j$th matrix power for $j\ge1$ has norm at most
+$(n')^{j-1} H_0^j$. Here $\log(2+H_0)$ is polynomial in the input
+length, and the powers have polynomial exponents. The bordering
+transformations therefore have entries of polynomial bit length in
+this norm, and there are only polynomially many factors in their
+balanced product. Partial convolution sums satisfy the same absolute
+estimates. Thus even at quasipolynomial degree each integer has
+polynomial bit length.
+
+\step{Explicit finite fields}
+Reduce modulo the input prime after arithmetic operations. In a
+polynomial-basis extension multiply by convolution and reduce by
+the monic defining polynomial. Reversing that divisor gives
+$1-u(z)$ with $u(0)=0$. For precision $2^j$ use
+\[
+ (1-u)\prod_{i=0}^{j-1}(1+u^{2^i})=1-u^{2^j}
+       \equiv1\pmod{z^{2^j}} .
+\]
+Choose precision above the dividend degree. Multiplying the reversed
+dividend by this truncated inverse and retaining the quotient length
+gives the reversed quotient. Subtraction then gives the remainder.
+This calculation also works in characteristic two.
+
+Binary addition, multiplication and division here have uniform
+polylogarithmic depth. For example, for an $\ell$-bit positive
+divisor $a$, put $r=1-a/2^\ell\in[0,1/2]$. Replace $1/a$ by
+$2^{-\ell}\sum_{j=0}^{k+1} r^j$. For a nonnegative dividend below
+$2^k$ the exact dyadic product underestimates the quotient by less
+than one, since the omitted relative error is $r^{k+2}$. One
+comparison and correction after flooring suffice. All powers and
+sums can be computed in parallel at polynomial bit length.
+
+\step{Uniform generation}
+For each input length $L$, use regular padded arrays with dimensions
+bounded in terms of $L$. A gate address records a stage, trial,
+deletion index, matrix indices, coefficient slot and reduction-tree
+position as applicable. All addresses have polylogarithmic length.
+Index the Cartesian product of digit choices by padded bit strings
+and disable out-of-range indices. Predecessors in the regular arrays
+are given by extracting, comparing and adding or subtracting address
+fields. Input-dependent lengths, active ranges and numerical tests
+are handled inside the circuit. In particular $b^i$ has polynomial
+bit length before reduction modulo $q$. Compute these residues, the
+concatenated weights and the comparisons with coefficient slots in
+parallel. The generator enumerates these gates in polylogarithmic space,
+logarithmic in the quasipolynomial size bound. No choices
+from the structural proof enter as advice. This completes
+Theorem~\ref{thm:search}.\hfill$\square$
+
+\subsection{Range of the weights}
+The same proof allows a secondary minimum-cost objective among
+maximum-cardinality solutions for integer costs of polylogarithmic
+bit length. Give new pairs cost zero and shift all
+costs by the same constant to make them nonnegative. The shift is
+constant on paired bases. Place this cost after the padding objective
+and before the isolating digits, increasing the place base to exceed
+every digit total. Compare valid candidates by the two objectives
+in order. The trial count is unchanged and degrees remain
+quasipolynomial in $L$.
+
+For arbitrary binary input weights the degree bound from this
+construction can be exponential. Deterministic quasi-NC for that
+weighted problem and polynomial-work NC for exact integral cardinality
+search remain open. For the latter it would suffice to give a
+uniformly parallel enumerable isolating family of polynomial size
+with polynomially bounded weight values. The present construction
+spends separate digits on local signed walks and on chains of
+refined cuts.
+
+
+\pdfbookmark[1]{Scope of the finite checks}{checks}
+\section*{Scope of the finite checks}
+The accompanying Python program uses exact arithmetic, exhaustive
+enumeration on small instances and samples with fixed seeds. The
+following checks concern separate parts of the argument.
+
+\step{Local algebra}
+Of $1{,}004$ star pencils over prime fields, $588$ were singular.
+The program solves for constant bivectors in~\eqref{eq:components}
+from polynomial kernel columns, checks the projected rank and tests
+the gain inequality. It finds $62$ instances with a nonzero constant
+component and $70$ with relations. It computes $u$ by the rank
+difference in~\eqref{eq:deficit}, so the intersection formula for
+$u$ is part of the proof. Among $2{,}484$ nonzero two-site tensors
+over $\mathbb F_2$, all $300$ cancelled minima could be removed
+by ordinary basis changes. There are also numerical tests of
+\eqref{eq:wire} and $120$ Pfaffian comparisons with relation partners.
+
+\step{Faces and incidence}
+The tests include $840$ grouping checks for old equations and
+$19{,}200$ coefficient comparisons for greedy basis changes, of
+which $1{,}063$ involve cancellation to zero. A separate search
+finds signed incidence equations for $597$ nonzero trivalent
+examples on their raw choice indices. The walk tests include
+$274$ walks with nonzero image and $146$ nonzero vectors with zero
+image. The threshold $D\le3$ in those tests restricts the short
+pieces of length $<D/2$ to single copies.
+
+\begin{samepage}
+\step{Integral search}
+On $222$ inputs over prime fields and integer examples over $\Q$,
+the best accepted projection agrees with exhaustive optimization.
+All $330$ isolated trials among $666$ trials recover their unique
+minima. The test uses a known small optimum face to choose a
+separating digit and a precomputed basis table for validation.
+It includes neither extension-field arithmetic nor the full family
+enumeration. The simultaneous expansion, termination, induction
+over all refinements and circuit bounds are proved analytically.\par
+\end{samepage}
+
+\bigskip
+\noindent
+AI assistance disclosure: Parts of the proof exploration, verification scripting, and manuscript editing were carried out with assistance from Antigravity and Codex. All mathematical claims, proofs, and verification artifacts were reviewed and are taken full responsibility for by the authors.
+
+\pdfbookmark[1]{References}{refs}
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{4pt plus 1pt minus 1pt}
+
+\bibitem{berk}
+S.~J. Berkowitz.
+\paper{10.1016/0020-0190(84)90018-8}{On computing the determinant in small parallel time using a small number of processors}.
+\emph{Information Processing Letters} 18(3), 147--150, 1984.
+
+\bibitem{cggrt}
+A. Chatterjee, S. Ghosh, R. Gurjar, R. Raj and T. Thierauf.
+\href{https://image.informatik.htw-aalen.de/~thierauf/Papers/BPM_NC.pdf}{Bipartite matching is in NC}.
+\href{https://eccc.weizmann.ac.il/report/2026/100/}{Electronic Colloquium on Computational Complexity, TR26-100}, 2026.
+
+\bibitem{ed}
+J. Edmonds.
+\paper{10.6028/jres.069B.013}{Maximum matching and a polyhedron with $0,1$-vertices}.
+\emph{Journal of Research of the National Bureau of Standards, Section B}
+69B(1--2), 125--130, 1965.
+
+\bibitem{fgt}
+S.~A. Fenner, R. Gurjar and T. Thierauf.
+\paper{10.1145/2897518.2897564}{Bipartite perfect matching is in quasi-NC}.
+In \emph{STOC 2016}, 754--763.
+\paper{10.1137/16M1097870}{\emph{SIAM Journal on Computing} 50(3), STOC16-218--STOC16-235, 2021}.
+
+\bibitem{gor}
+R. Gurjar, T. Oki and R. Raj.
+\paper{10.4230/LIPIcs.ESA.2024.63}{Fractional linear matroid matching is in quasi-NC}.
+In \emph{ESA 2024}, LIPIcs 308, 63:1--63:14.
+\arx{2402.18276}, \href{https://eccc.weizmann.ac.il/report/2024/044/}{ECCC TR24-044}.
+
+\bibitem{gt}
+R. Gurjar and T. Thierauf.
+\href{https://www.cse.iitb.ac.in/~rgurjar/papers/matroidIntersection.pdf}{Linear matroid intersection is in quasi-NC}.
+In \emph{STOC 2017}. \emph{Computational Complexity} 29(2), article 9, 2020.
+
+\bibitem{ik}
+S. Iwata and Y. Kobayashi.
+A weighted linear matroid parity algorithm.
+\arx{1905.13371}, 2019.
+
+\bibitem{lovdet}
+L. Lov\'asz.
+\href{https://dblp.org/rec/conf/fct/Lovasz79}{On determinants, matchings, and random algorithms}.
+In \emph{Fundamentals of Computation Theory}, Mathematical Research 2,
+565--574, Akademie-Verlag, 1979.
+
+\bibitem{lovlines}
+L. Lov\'asz.
+\href{https://acta.bibl.u-szeged.hu/14758/1/math_042_fasc_001_002_121-131.pdf}{Selecting independent lines from a family of lines in a space}.
+\emph{Acta Scientiarum Mathematicarum (Szeged)} 42(1--2), 121--131, 1979.
+
+\bibitem{lov80}
+L. Lov\'asz.
+\paper{10.1016/0095-8956(80)90066-0}{Matroid matching and some applications}.
+\emph{Journal of Combinatorial Theory, Series B} 28(2), 208--236, 1980.
+
+\bibitem{mvv}
+K. Mulmuley, U.~V. Vazirani and V.~V. Vazirani.
+\paper{10.1007/BF02579206}{Matching is as easy as matrix inversion}.
+\emph{Combinatorica} 7(1), 105--113, 1987.
+
+\bibitem{nsv}
+H. Narayanan, H. Saran and V.~V. Vazirani.
+\paper{10.1137/S0097539791195245}{Randomized parallel algorithms for matroid union and intersection, with applications to arborescences and edge-disjoint spanning trees}.
+In \href{https://ics.uci.edu/~vazirani/NSV.pdf}{\emph{SODA 1992}, 357--366}.
+\emph{SIAM Journal on Computing} 23(2), 387--397, 1994.
+
+\bibitem{os}
+T. Oki and T. Soma.
+\paper{10.1137/22M1537096}{Algebraic algorithms for fractional linear matroid parity via non-commutative rank}.
+\emph{SIAM Journal on Computing} 54(1), 134--162, 2025.
+
+\bibitem{st}
+O. Svensson and J. Tarnawski.
+\paper{10.1109/FOCS.2017.70}{The matching problem in general graphs is in quasi-NC}.
+In \emph{FOCS 2017}, 696--707.
+
+\bibitem{vandevate}
+J.~H. Vande Vate.
+\paper{10.1016/0166-218X(92)90115-Q}{Structural properties of matroid matchings}.
+\emph{Discrete Applied Mathematics} 39(1), 69--85, 1992.
+
+\end{thebibliography}
+\end{document}
